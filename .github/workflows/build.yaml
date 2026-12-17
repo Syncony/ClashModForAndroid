@@ -136,9 +136,11 @@ jobs:
             echo "Missing signing secrets" >&2
             exit 1
           fi
-          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > release.keystore
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | tr -d '\r\n\t ' | base64 -d > release.keystore
           printf 'keystore.password=%s\nkey.alias=%s\nkey.password=%s\n' \
-            "$SIGNING_STORE_PASSWORD" "$SIGNING_KEY_ALIAS" "$SIGNING_KEY_PASSWORD" > signing.properties
+            "$(printf '%s' "$SIGNING_STORE_PASSWORD" | tr -d '\r\n')" \
+            "$(printf '%s' "$SIGNING_KEY_ALIAS" | tr -d '\r\n')" \
+            "$(printf '%s' "$SIGNING_KEY_PASSWORD" | tr -d '\r\n')" > signing.properties
 
       - name: Build arm64-v8a release APK
         if: steps.ver.outputs.skip == 'false'
