@@ -47,7 +47,7 @@ jobs:
         run: |
           APP_VER=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' build.gradle.kts | head -n 1)
           MIHOMO_SHA=$(git -C core/src/foss/golang/clash rev-parse --short HEAD)
-          PATCH_SHA=$(cat _mihomo_patched/patches/*.patch | sha256sum | cut -c1-7)
+          PATCH_SHA=$(cat _mihomo_patched/patches/*.patch _mihomo_patched/patches/sing-quic/hysteria2/service.go _mihomo_patched/patches/sing-quic/hysteria2/congestion/* | sha256sum | cut -c1-7)
           AUTO_TAG="v${APP_VER}-${MIHOMO_SHA}-p${PATCH_SHA}"
           TAG="${{ inputs.tag }}"
           if [ -z "$TAG" ]; then
@@ -68,7 +68,6 @@ jobs:
           git -C core/src/foss/golang/clash config user.name "Syncony"
           git -C core/src/foss/golang/clash config user.email "110027245+Syncony@users.noreply.github.com"
           git -C core/src/foss/golang/clash am --3way "$GITHUB_WORKSPACE"/_mihomo_patched/patches/*.patch
-          rm -rf _mihomo_patched
 
       - name: Setup Java
         if: steps.ver.outputs.skip == 'false'
@@ -107,6 +106,22 @@ jobs:
           key: ${{ runner.os }}-go-${{ hashFiles('core/src/main/golang/go.sum', 'core/src/foss/golang/go.sum', 'core/src/foss/golang/clash/go.sum') }}
           restore-keys: |
             ${{ runner.os }}-go-
+
+      - name: Patch sing-quic
+        if: steps.ver.outputs.skip == 'false'
+        run: |
+          (cd core/src/foss/golang/clash && go mod download github.com/metacubex/sing-quic)
+          SING_QUIC_DIR=$(cd core/src/foss/golang/clash && go list -m -f '{{.Dir}}' github.com/metacubex/sing-quic)
+          rm -rf "$GITHUB_WORKSPACE"/_sing_quic_patched
+          cp -a "${SING_QUIC_DIR}" "$GITHUB_WORKSPACE"/_sing_quic_patched
+          chmod -R u+w "$GITHUB_WORKSPACE"/_sing_quic_patched
+          cp -f "$GITHUB_WORKSPACE"/_mihomo_patched/patches/sing-quic/hysteria2/service.go "$GITHUB_WORKSPACE"/_sing_quic_patched/hysteria2/service.go
+          cp -f "$GITHUB_WORKSPACE"/_mihomo_patched/patches/sing-quic/hysteria2/congestion/brutal.go "$GITHUB_WORKSPACE"/_sing_quic_patched/hysteria2/congestion/brutal.go
+          cp -f "$GITHUB_WORKSPACE"/_mihomo_patched/patches/sing-quic/hysteria2/congestion/brutal_test.go "$GITHUB_WORKSPACE"/_sing_quic_patched/hysteria2/congestion/brutal_test.go
+          (cd core/src/foss/golang/clash && go mod edit -replace "github.com/metacubex/sing-quic=$GITHUB_WORKSPACE/_sing_quic_patched")
+          (cd core/src/main/golang && go mod edit -replace "github.com/metacubex/sing-quic=$GITHUB_WORKSPACE/_sing_quic_patched")
+          (cd core/src/foss/golang && go mod edit -replace "github.com/metacubex/sing-quic=$GITHUB_WORKSPACE/_sing_quic_patched")
+          rm -rf "$GITHUB_WORKSPACE"/_mihomo_patched
 
       - name: Sync Go module dependencies
         if: steps.ver.outputs.skip == 'false'
