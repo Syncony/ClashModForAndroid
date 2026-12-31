@@ -136,7 +136,7 @@ jobs:
           rm -rf "$GITHUB_WORKSPACE"/_sing_quic_patched
           cp -a "${SING_QUIC_DIR}" "$GITHUB_WORKSPACE"/_sing_quic_patched
           chmod -R u+w "$GITHUB_WORKSPACE"/_sing_quic_patched
-          cp -f "$GITHUB_WORKSPACE"/_mihomo_patched/patches/sing-quic/hysteria2/service.go "$GITHUB_WORKSPACE"/_sing_quic_patched/hysteria2/service.go
+          (cd "$GITHUB_WORKSPACE"/_sing_quic_patched && git apply "$GITHUB_WORKSPACE"/_mihomo_patched/patches/sing-quic/hysteria2/service.patch)
           cp -f "$GITHUB_WORKSPACE"/_mihomo_patched/patches/sing-quic/hysteria2/congestion/brutal.go "$GITHUB_WORKSPACE"/_sing_quic_patched/hysteria2/congestion/brutal.go
           cp -f "$GITHUB_WORKSPACE"/_mihomo_patched/patches/sing-quic/hysteria2/congestion/brutal_test.go "$GITHUB_WORKSPACE"/_sing_quic_patched/hysteria2/congestion/brutal_test.go
           (cd core/src/foss/golang/clash && go mod edit -replace "github.com/metacubex/sing-quic=$GITHUB_WORKSPACE/_sing_quic_patched")
