@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: bp-ubuntu-latest-x64-8x
     steps:
       - name: Checkout Clash Mod repo
         uses: actions/checkout@v6
